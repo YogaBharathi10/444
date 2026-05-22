@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HYTRIX — Lead Hunting Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+
+<!--
+==============================================
+  SUPABASE SETUP — Run once in SQL Editor
+==============================================
+
+drop table if exists leads cascade;
+drop table if exists team_members cascade;
+
+create table leads (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null,
+  added_by text,
+  biz text not null,
+  owner text,
+  phone text,
+  email text,
+  niche text,
+  source text,
+  web text,
+  notes text,
+  contacted text default 'No',
+  reply text default 'No Reply',
+  created_at timestamptz default now()
+);
+
+alter table leads enable row level security;
+create policy "allow all" on leads for all using (true) with check (true);
+
+==============================================
+-->
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080A0F;
+  --surface:#0F1117;
+  --surface2:#161A24;
+  --border:#1E2333;
+  --accent:#C8FF00;
+  --jd:#E84242;
+  --gm:#4A9EFF;
+  --ig:#E1306C;
+  --text:#F0F2FF;
+  --muted:#6B7190;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.6;min-height:100vh}
+
+/* NAV */
+nav{padding:1.2rem 4rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);position:sticky;top:0;background:rgba(8,10,15,0.92);backdrop-filter:blur(12px);z-index:100}
+.nav-logo{font-family:var(--font-head);font-size:1.3rem;font-weight:800;letter-spacing:0.05em}
+.nav-logo span{color:var(--accent)}
+.nav-tag{font-size:0.72rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase}
+
+/* HERO */
+.hero{padding:3.5rem 4rem 2.5rem;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:50px 50px;opacity:0.25}
+.hero-glow{position:absolute;top:-30%;left:-5%;width:500px;height:500px;background:radial-gradient(circle,rgba(200,255,0,0.05) 0%,transparent 70%)}
+.hero-inner{position:relative;z-index:1}
+.hero-tag{display:inline-flex;align-items:center;gap:0.5rem;background:var(--surface2);border:1px solid var(--border);padding:0.35rem 0.9rem;border-radius:20px;font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:1.25rem}
+.hero-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+h1{font-family:var(--font-head);font-size:clamp(2rem,4.5vw,3.2rem);font-weight:800;line-height:1.05;letter-spacing:-0.02em;margin-bottom:0.85rem}
+h1 span{color:var(--accent)}
+.hero-sub{color:var(--muted);font-size:0.95rem;max-width:600px;font-weight:300;margin-bottom:2rem}
+.hero-pills{display:flex;gap:0.75rem;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:0.45rem;padding:0.4rem 1rem;border-radius:20px;font-size:0.78rem;font-weight:500;letter-spacing:0.03em;border:1px solid}
+.pill-jd{color:var(--jd);border-color:rgba(232,66,66,0.3);background:rgba(232,66,66,0.06)}
+.pill-gm{color:var(--gm);border-color:rgba(74,158,255,0.3);background:rgba(74,158,255,0.06)}
+.pill-ig{color:var(--ig);border-color:rgba(225,48,108,0.3);background:rgba(225,48,108,0.06)}
+
+/* SOURCE TABS */
+.tabs-bar{padding:1.25rem 4rem 0;border-bottom:1px solid var(--border);display:flex;gap:0;background:var(--surface)}
+.tab-btn{background:transparent;border:none;border-bottom:2px solid transparent;padding:0.75rem 1.75rem;font-family:var(--font-body);font-size:0.85rem;color:var(--muted);cursor:pointer;transition:all 0.18s;display:flex;align-items:center;gap:0.5rem;margin-bottom:-1px;font-weight:500}
+.tab-btn.active-jd{color:var(--jd);border-bottom-color:var(--jd)}
+.tab-btn.active-gm{color:var(--gm);border-bottom-color:var(--gm)}
+.tab-btn.active-ig{color:var(--ig);border-bottom-color:var(--ig)}
+.tab-btn:hover{color:var(--text)}
+.tab-dot{width:8px;height:8px;border-radius:50%}
+.dot-jd{background:var(--jd)}
+.dot-gm{background:var(--gm)}
+.dot-ig{background:var(--ig)}
+
+/* MAIN */
+main{padding:2.5rem 4rem;max-width:1100px;margin:0 auto}
+
+/* SECTION CARDS */
+.section-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:2rem;overflow:hidden}
+.section-head{padding:1.25rem 1.75rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem}
+.section-icon{font-size:1.3rem}
+.section-title{font-family:var(--font-head);font-size:1.05rem;font-weight:700;flex:1}
+.section-badge{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.22rem 0.7rem;border-radius:10px;font-weight:600}
+.badge-jd{background:rgba(232,66,66,0.12);color:#F09595;border:1px solid rgba(232,66,66,0.2)}
+.badge-gm{background:rgba(74,158,255,0.12);color:#93C9FF;border:1px solid rgba(74,158,255,0.2)}
+.badge-ig{background:rgba(225,48,108,0.12);color:#F0739A;border:1px solid rgba(225,48,108,0.2)}
+.section-body{padding:1.75rem}
+
+/* STEPS */
+.steps{display:flex;flex-direction:column;gap:1.1rem}
+.step{display:flex;gap:1.1rem;align-items:flex-start}
+.step-num{min-width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:0.78rem;font-weight:800;flex-shrink:0;margin-top:0.1rem}
+.num-jd{background:rgba(232,66,66,0.15);color:var(--jd);border:1px solid rgba(232,66,66,0.25)}
+.num-gm{background:rgba(74,158,255,0.15);color:var(--gm);border:1px solid rgba(74,158,255,0.25)}
+.num-ig{background:rgba(225,48,108,0.15);color:var(--ig);border:1px solid rgba(225,48,108,0.2)}
+.step-content{}
+.step-title{font-weight:600;font-size:0.9rem;margin-bottom:0.2rem}
+.step-body{font-size:0.84rem;color:var(--muted);line-height:1.65;font-weight:300}
+.step-body strong{color:var(--text);font-weight:500}
+.step-body code{background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0.1rem 0.45rem;font-size:0.8rem;color:var(--accent);font-family:monospace}
+
+/* SEARCH QUERIES */
+.query-list{display:flex;flex-direction:column;gap:0.5rem;margin-top:0.6rem}
+.query-item{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.55rem 1rem;font-size:0.82rem;display:flex;justify-content:space-between;align-items:center;gap:1rem;transition:border-color 0.18s;cursor:pointer}
+.query-item:hover{border-color:var(--accent)}
+.query-text{color:var(--text);font-weight:400;font-family:monospace;font-size:0.8rem}
+.query-copy{font-size:0.7rem;color:var(--muted);white-space:nowrap;padding:0.2rem 0.6rem;border:1px solid var(--border);border-radius:4px;transition:all 0.15s;background:transparent;cursor:pointer;font-family:var(--font-body)}
+.query-copy:hover{border-color:var(--accent);color:var(--accent)}
+.query-copy.copied{border-color:#25D366;color:#25D366}
+
+/* INFO BOXES */
+.info-box{background:var(--surface2);border-left:3px solid;border-radius:0 6px 6px 0;padding:1rem 1.25rem;margin-top:1rem;font-size:0.84rem;line-height:1.65}
+.info-box.tip{border-color:var(--accent);color:var(--muted)}
+.info-box.tip strong{color:var(--accent)}
+.info-box.warn{border-color:#EF9F27;color:var(--muted)}
+.info-box.warn strong{color:#EF9F27}
+.info-box.pro{border-color:var(--gm);color:var(--muted)}
+.info-box.pro strong{color:var(--gm)}
+
+/* NICHE TABLE */
+.niche-table{width:100%;border-collapse:collapse;margin-top:0.75rem;font-size:0.83rem}
+.niche-table th{text-align:left;padding:0.5rem 0.75rem;color:var(--muted);font-weight:500;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;border-bottom:1px solid var(--border)}
+.niche-table td{padding:0.6rem 0.75rem;border-bottom:1px solid rgba(30,35,51,0.6);color:var(--text);vertical-align:top}
+.niche-table tr:last-child td{border-bottom:none}
+.niche-table tr:hover td{background:rgba(255,255,255,0.02)}
+.tag{display:inline-block;font-size:0.65rem;padding:0.15rem 0.5rem;border-radius:8px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;margin-right:0.3rem}
+.tag-hot{background:rgba(226,75,74,0.15);color:#F09595;border:1px solid rgba(226,75,74,0.2)}
+.tag-med{background:rgba(186,117,23,0.15);color:#EF9F27;border:1px solid rgba(186,117,23,0.2)}
+.tag-easy{background:rgba(99,153,34,0.15);color:#97C459;border:1px solid rgba(99,153,34,0.2)}
+.niche-table td.dim{color:var(--muted);font-size:0.8rem}
+
+/* CHECKLIST */
+.checklist{display:flex;flex-direction:column;gap:0.5rem;margin-top:0.5rem}
+.check-item{display:flex;align-items:flex-start;gap:0.75rem;font-size:0.84rem}
+.check-box{width:16px;height:16px;border-radius:3px;border:1px solid var(--border);background:var(--surface2);flex-shrink:0;margin-top:0.15rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s}
+.check-box.done{background:var(--accent);border-color:var(--accent)}
+.check-box.done::after{content:'✓';font-size:0.65rem;color:#080A0F;font-weight:800}
+.check-text{color:var(--muted);line-height:1.5}
+.check-text.done{color:var(--muted);text-decoration:line-through;opacity:0.5}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:0.5rem}
+.col-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1.1rem 1.25rem}
+.col-card-title{font-family:var(--font-head);font-size:0.82rem;font-weight:700;margin-bottom:0.6rem;color:var(--text)}
+.col-card-body{font-size:0.8rem;color:var(--muted);line-height:1.6}
+.col-card-body li{margin-left:1rem;margin-bottom:0.25rem}
+
+/* DIVIDER */
+.section-divider{border:none;border-top:1px solid var(--border);margin:2rem 0}
+
+/* TIPS GRID */
+.tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:0.5rem}
+.tip-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1.1rem 1.25rem}
+.tip-card-title{font-family:var(--font-head);font-size:0.85rem;font-weight:700;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.4rem}
+.tip-card-body{font-size:0.8rem;color:var(--muted);line-height:1.6;font-weight:300}
+
+/* TRACKER */
+.tracker-bar{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1rem 1.25rem;display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;margin-bottom:2rem}
+.tracker-label{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+.tracker-count{font-family:var(--font-head);font-size:1.8rem;font-weight:800;color:var(--accent);line-height:1}
+.tracker-sub{font-size:0.72rem;color:var(--muted)}
+.tracker-group{display:flex;flex-direction:column;align-items:center;gap:0.25rem;min-width:110px}
+.tracker-input-row{display:flex;align-items:center;gap:0.4rem;margin-top:0.2rem}
+.tracker-add-btn{border:none;padding:0.38rem 0.75rem;border-radius:5px;font-weight:700;cursor:pointer;font-family:var(--font-body);font-size:0.78rem;white-space:nowrap}
+.tracker-add-accent{background:var(--accent);color:#080A0F}
+.tracker-add-gm{background:rgba(74,158,255,0.15);border:1px solid rgba(74,158,255,0.3);color:var(--gm)}
+.tracker-add-wa{background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.25);color:#25D366}
+.tracker-sep{width:1px;height:36px;background:var(--border)}
+.tracker-input{background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:var(--font-body);font-size:0.85rem;padding:0.4rem 0.75rem;outline:none;width:80px;text-align:center}
+.tracker-input:focus{border-color:rgba(200,255,0,0.3)}
+.reset-btn{margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.35rem 0.85rem;border-radius:5px;font-size:0.72rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s}
+.reset-btn:hover{border-color:#E84242;color:#E84242}
+
+/* PAGE NAV */
+.page-nav-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.4rem 1rem;border-radius:6px;font-family:var(--font-body);font-size:0.8rem;cursor:pointer;transition:all 0.18s;display:flex;align-items:center;gap:0.3rem}
+.page-nav-btn:hover{color:var(--text);border-color:var(--muted)}
+.page-nav-btn.active-page{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+
+/* OPEN SITE BUTTONS */
+.open-site-btn{text-decoration:none;font-family:var(--font-body);font-size:0.75rem;font-weight:600;padding:0.38rem 0.9rem;border-radius:5px;letter-spacing:0.04em;transition:all 0.18s;white-space:nowrap}
+.open-jd{background:rgba(232,66,66,0.12);color:var(--jd);border:1px solid rgba(232,66,66,0.3)}
+.open-jd:hover{background:rgba(232,66,66,0.22);border-color:var(--jd)}
+.open-gm{background:rgba(74,158,255,0.12);color:var(--gm);border:1px solid rgba(74,158,255,0.3)}
+.open-gm:hover{background:rgba(74,158,255,0.22);border-color:var(--gm)}
+.open-ig{background:rgba(225,48,108,0.12);color:var(--ig);border:1px solid rgba(225,48,108,0.3)}
+.open-ig:hover{background:rgba(225,48,108,0.22);border-color:var(--ig)}
+
+/* PANEL HIDDEN */
+.source-panel{display:block}
+.source-panel.active{display:block}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:1.5rem 4rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-top:2rem}
+.footer-logo{font-family:var(--font-head);font-size:1rem;font-weight:800}
+.footer-logo span{color:var(--accent)}
+.footer-note{font-size:0.75rem;color:var(--muted)}
+
+@media(max-width:768px){
+  nav,main,.tabs-bar,footer{padding-left:1.25rem;padding-right:1.25rem}
+  .hero{padding:2rem 1.25rem 1.75rem}
+  .two-col{grid-template-columns:1fr}
+  .tracker-bar{gap:1rem}
+}
+
+/* NICHE CHIPS */
+.niche-chip{background:var(--surface2);border:1px solid var(--border);color:var(--muted);padding:0.3rem 0.75rem;border-radius:20px;font-size:0.75rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s}
+.niche-chip:hover{border-color:var(--accent);color:var(--accent)}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.query-tag{display:inline-block;background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:0.25rem 0.6rem;font-size:0.78rem;font-family:monospace;color:var(--text);margin:0.2rem 0.1rem;cursor:pointer;transition:all 0.15s}
+.query-tag:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN OVERLAY ===== -->
+<div id="login-overlay" style="position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1.5rem">
+  <div style="width:100%;max-width:380px">
+    <div style="text-align:center;margin-bottom:2rem">
+      <div style="font-family:var(--font-head);font-size:2.2rem;font-weight:800;letter-spacing:0.06em">HY<span style="color:var(--accent)">TR</span>IX</div>
+    </div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:2rem 2rem">
+      <div style="margin-bottom:1.25rem">
+        <label style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);font-weight:600;display:block;margin-bottom:0.5rem">Your Name</label>
+        <input id="login-name-input" type="text" autocomplete="off"
+          style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:0.7rem 0.9rem;color:var(--text);font-family:var(--font-body);font-size:0.95rem;outline:none;transition:border-color 0.18s"
+          onfocus="this.style.borderColor='rgba(200,255,0,0.4)'" onblur="this.style.borderColor='var(--border)'"
+          onkeydown="if(event.key==='Enter')document.getElementById('login-pass').focus()"/>
+      </div>
+      <div style="margin-bottom:1.5rem">
+        <label style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);font-weight:600;display:block;margin-bottom:0.5rem">Password</label>
+        <div style="position:relative">
+          <input id="login-pass" type="password" autocomplete="off"
+            style="width:100%;box-sizing:border-box;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:0.7rem 2.5rem 0.7rem 0.9rem;color:var(--text);font-family:var(--font-body);font-size:0.95rem;outline:none;transition:border-color 0.18s"
+            onfocus="this.style.borderColor='rgba(200,255,0,0.4)'" onblur="this.style.borderColor='var(--border)'"
+            onkeydown="if(event.key==='Enter')tryLogin()"/>
+          <button onclick="togglePass()" style="position:absolute;right:0.75rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.9rem;padding:0;line-height:1">👁</button>
+        </div>
+      </div>
+      <button onclick="tryLogin()"
+        style="width:100%;box-sizing:border-box;background:var(--accent);border:none;color:#080A0F;padding:0.75rem;border-radius:7px;font-family:var(--font-head);font-size:0.92rem;font-weight:800;cursor:pointer;letter-spacing:0.05em;transition:opacity 0.18s"
+        onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+        Login →
+      </button>
+      <div id="login-err" style="display:none;margin-top:0.85rem;text-align:center;font-size:0.8rem;color:#F09595">
+        ❌ Wrong password — try again
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <div class="nav-logo">HY<span>TR</span>IX</div>
+  <div style="display:flex;align-items:center;gap:0.5rem">
+    <button onclick="openLeads()" style="background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.4rem 1rem;border-radius:6px;font-family:var(--font-body);font-size:0.8rem;cursor:pointer;display:flex;align-items:center;gap:0.3rem;transition:all 0.18s" onmouseover="this.style.color='var(--text)';this.style.borderColor='var(--muted)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">📋 My Leads <span id="lead-badge" style="background:var(--accent);color:#080A0F;font-size:0.65rem;padding:0.1rem 0.45rem;border-radius:10px;font-weight:800;margin-left:0.25rem;display:none">0</span></button>
+    <span id="nav-member-name" style="font-size:0.78rem;color:var(--muted);display:none;align-items:center;gap:0.35rem;padding:0.35rem 0.75rem;border:1px solid var(--border);border-radius:6px;background:var(--surface2)"></span>
+    <button class="page-nav-btn" onclick="logout()" style="border-color:rgba(232,66,66,0.3);color:#F09595;margin-left:0.25rem">⎋ Logout</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-inner">
+    <div class="hero-tag"><span class="hero-dot"></span>Step-by-step prospecting playbook</div>
+    <h1>Find Leads.<br><span>Fill Your Pipeline.</span></h1>
+    <p class="hero-sub">A complete hunting guide across three sources — JustDial, Google Maps, and Instagram. Exact search queries, niche targets, and daily workflows. Use alongside the Contact Toolkit to close.</p>
+
+  </div>
+</div>
+
+
+
+<main>
+
+  <!-- ===== AI NICHE FINDER ===== -->
+  <div class="section-card" id="niche-finder" style="margin-bottom:2rem;border-color:rgba(200,255,0,0.2)">
+    <div class="section-head" style="background:rgba(200,255,0,0.04)">
+      <span class="section-icon">🤖</span>
+      <span class="section-title" style="color:var(--accent)">AI Niche → Client Finder</span>
+      <span class="section-badge" style="background:rgba(200,255,0,0.12);color:var(--accent);border:1px solid rgba(200,255,0,0.25)">AI Powered</span>
+    </div>
+    <div class="section-body">
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:1.25rem">Enter your niche — AI will instantly generate JustDial search queries, Google Maps terms, and Instagram hashtags.</p>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem">
+        <input id="niche-input" type="text" placeholder="e.g. Gym, Bakery, Clinic, CA, Salon..." style="flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--font-body);font-size:0.88rem;padding:0.6rem 1rem;outline:none;transition:border-color 0.2s" onfocus="this.style.borderColor='rgba(200,255,0,0.4)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter')runNicheFinder()" />
+        <input id="city-input" type="text" placeholder="City (e.g. Chennai, Vellore)" style="width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--font-body);font-size:0.88rem;padding:0.6rem 1rem;outline:none;transition:border-color 0.2s" onfocus="this.style.borderColor='rgba(74,158,255,0.4)'" onblur="this.style.borderColor='var(--border)'" onkeydown="if(event.key==='Enter')runNicheFinder()" />
+        <button onclick="runNicheFinder()" id="niche-btn" style="background:var(--accent);color:#080A0F;border:none;padding:0.6rem 1.5rem;border-radius:7px;font-family:var(--font-head);font-size:0.88rem;font-weight:800;cursor:pointer;white-space:nowrap;transition:opacity 0.2s">🔍 Find Clients</button>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.25rem">
+        <span style="font-size:0.72rem;color:var(--muted);align-self:center">Quick pick:</span>
+        <button class="niche-chip" onclick="setNiche('Gym')">🏋️ Gym</button>
+        <button class="niche-chip" onclick="setNiche('Bakery')">🍞 Bakery</button>
+        <button class="niche-chip" onclick="setNiche('Clinic')">🏥 Clinic</button>
+        <button class="niche-chip" onclick="setNiche('Salon')">💇 Salon</button>
+        <button class="niche-chip" onclick="setNiche('Restaurant')">🍽️ Restaurant</button>
+        <button class="niche-chip" onclick="setNiche('CA')">📊 CA</button>
+        <button class="niche-chip" onclick="setNiche('Coaching Center')">📚 Coaching</button>
+        <button class="niche-chip" onclick="setNiche('Jewellery Shop')">💍 Jewellery</button>
+        <button class="niche-chip" onclick="setNiche('Interior Designer')">🛋️ Interior</button>
+        <button class="niche-chip" onclick="setNiche('Photography Studio')">📸 Photography</button>
+      </div>
+      <div id="niche-result" style="display:none">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem">
+          <div class="col-card" style="border-color:rgba(232,66,66,0.25)">
+            <div class="col-card-title" style="color:var(--jd);display:flex;justify-content:space-between;align-items:center">
+              <span>⬤ JustDial Search Queries</span>
+              <a href="https://www.justdial.com" target="_blank" style="font-size:0.7rem;color:var(--jd);text-decoration:none;border:1px solid rgba(232,66,66,0.3);padding:0.15rem 0.5rem;border-radius:4px">↗ Open</a>
+            </div>
+            <div id="res-jd-content" class="col-card-body" style="margin-top:0.5rem"></div>
+          </div>
+          <div class="col-card" style="border-color:rgba(74,158,255,0.25)">
+            <div class="col-card-title" style="color:var(--gm);display:flex;justify-content:space-between;align-items:center">
+              <span>⬤ Google Maps Searches</span>
+              <a href="https://maps.google.com" target="_blank" style="font-size:0.7rem;color:var(--gm);text-decoration:none;border:1px solid rgba(74,158,255,0.3);padding:0.15rem 0.5rem;border-radius:4px">↗ Open</a>
+            </div>
+            <div id="res-gm-content" class="col-card-body" style="margin-top:0.5rem"></div>
+          </div>
+          <div class="col-card" style="border-color:rgba(225,48,108,0.25)">
+            <div class="col-card-title" style="color:var(--ig);display:flex;justify-content:space-between;align-items:center">
+              <span>⬤ Instagram Hashtags</span>
+              <a href="https://www.instagram.com" target="_blank" style="font-size:0.7rem;color:var(--ig);text-decoration:none;border:1px solid rgba(225,48,108,0.3);padding:0.15rem 0.5rem;border-radius:4px">↗ Open</a>
+            </div>
+            <div id="res-ig-content" class="col-card-body" style="margin-top:0.5rem"></div>
+          </div>
+        </div>
+        <div id="res-tips" class="info-box tip" style="margin-top:1rem"></div>
+      </div>
+      <div id="niche-loading" style="display:none;text-align:center;padding:2rem;color:var(--muted)">
+        <div style="font-size:1.5rem;animation:spin 1s linear infinite;display:inline-block">⚙️</div>
+        <div style="margin-top:0.5rem;font-size:0.85rem">Generating...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAILY TRACKER -->
+  <div class="tracker-bar" id="tracker">
+    <!-- STAT: Leads -->
+    <div class="tracker-group">
+      <div class="tracker-label">Today's Leads</div>
+      <div class="tracker-count" id="lead-count">0</div>
+      <div class="tracker-input-row">
+        <input class="tracker-input" id="add-input" type="number" min="0" placeholder="0" />
+        <button class="tracker-add-btn tracker-add-accent" onclick="addLeads()">+Add</button>
+      </div>
+    </div>
+    <div class="tracker-sep"></div>
+    <!-- STAT: Contacted -->
+    <div class="tracker-group">
+      <div class="tracker-label">Contacted</div>
+      <div class="tracker-count" id="contact-count">0</div>
+      <div class="tracker-input-row">
+        <input class="tracker-input" id="contact-input" type="number" min="0" placeholder="0" />
+        <button class="tracker-add-btn tracker-add-gm" onclick="addContacted()">+Add</button>
+      </div>
+    </div>
+    <div class="tracker-sep"></div>
+    <!-- STAT: Replied -->
+    <div class="tracker-group">
+      <div class="tracker-label">Replied</div>
+      <div class="tracker-count" id="reply-count">0</div>
+      <div class="tracker-input-row">
+        <input class="tracker-input" id="reply-input" type="number" min="0" placeholder="0" />
+        <button class="tracker-add-btn tracker-add-wa" onclick="addReplied()">+Add</button>
+      </div>
+    </div>
+    <button class="reset-btn" onclick="resetTracker()">↺ Reset</button>
+  </div>
+
+  <!-- ===== JUSTDIAL PANEL ===== -->
+  <div class="source-panel active" id="panel-jd" style="scroll-margin-top:80px">
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🔍</span>
+        <span class="section-title">Why JustDial Works for HYTRIX</span>
+        <span class="section-badge badge-jd">High Volume</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">JustDial is India's largest local business directory. Most listings are <strong style="color:var(--text)">small businesses with no website</strong> — which is exactly your target. You can filter by city, category, and phone number availability.</p>
+        <div class="two-col">
+          <div class="col-card">
+            <div class="col-card-title">✅ What you'll find</div>
+            <div class="col-card-body">
+              <ul>
+                <li>Business name & owner's phone number</li>
+                <li>Category (clinic, gym, restaurant…)</li>
+                <li>Address & locality</li>
+                <li>Ratings (helps prioritise serious businesses)</li>
+                <li>Website status — many show "No Website"</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-card">
+            <div class="col-card-title">⚡ Why it's fast</div>
+            <div class="col-card-body">
+              <ul>
+                <li>Hundreds of listings per category per city</li>
+                <li>Phone numbers directly visible (WhatsApp)</li>
+                <li>No login required for basic browsing</li>
+                <li>Filter by "No Website" to pre-qualify leads</li>
+                <li>Free to use — no paid tools needed</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🪜</span>
+        <span class="section-title">Step-by-Step Hunting Process</span>
+        <span class="section-badge badge-jd">Follow This Order</span>
+      </div>
+      <div class="section-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-num num-jd">1</div>
+            <div class="step-content">
+              <div class="step-title">Go to JustDial.com</div>
+              <div class="step-body">Open <strong>justdial.com</strong> in your browser. No account needed. Use desktop for easiest data access.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">2</div>
+            <div class="step-content">
+              <div class="step-title">Enter your target category + city</div>
+              <div class="step-body">In the search bar, type the business type and your target city. Use the search queries below. Start with your own city (Vellore / Chennai) to build a local portfolio.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">3</div>
+            <div class="step-content">
+              <div class="step-title">Filter for businesses without a website</div>
+              <div class="step-body">On the results page, look at each listing. Those that show <code>No Website Listed</code> or no URL are your <strong>primary targets</strong>. Some listings show a broken/basic website — still worth approaching.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">4</div>
+            <div class="step-content">
+              <div class="step-title">Check their rating & reviews</div>
+              <div class="step-body">Target businesses with <strong>3.5★ or higher</strong> and at least 10 reviews. They're established, profitable, and care about their reputation — making them more likely to invest in a website.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">5</div>
+            <div class="step-content">
+              <div class="step-title">Copy their phone number</div>
+              <div class="step-body">Click "View Number" to reveal the full number. Save it with the business name in a spreadsheet. This number is your WhatsApp outreach contact. Verify on <strong>Truecaller</strong> to confirm it's active.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">6</div>
+            <div class="step-content">
+              <div class="step-title">Log 20–30 leads per session</div>
+              <div class="step-body">Set a target: collect <strong>20–30 leads</strong> in one sitting (30–40 mins). Log: Business Name | Owner Name (if shown) | Phone | Category | City | Has Website? in a Google Sheet.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-jd">7</div>
+            <div class="step-content">
+              <div class="step-title">Send messages using the Contact Toolkit</div>
+              <div class="step-body">Open your HYTRIX Contact Toolkit, pick the matching niche template, enter the business name, copy the WhatsApp message, and send. Simple.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">📊</span>
+        <span class="section-title">Best Niches to Hunt on JustDial</span>
+        <span class="section-badge badge-jd">By Priority</span>
+      </div>
+      <div class="section-body">
+        <table class="niche-table">
+          <tr><th>Niche</th><th>What to Search</th><th>Priority</th></tr>
+          <tr><td>Hospitals & Clinics</td><td class="dim">clinic / hospital / doctor</td><td><span class="tag tag-hot">🔥 High Pay</span></td></tr>
+          <tr><td>Gyms & Fitness Centers</td><td class="dim">gym / fitness / yoga center</td><td><span class="tag tag-hot">🔥 High Pay</span></td></tr>
+          <tr><td>Chartered Accountants</td><td class="dim">CA / tax consultant / accountant</td><td><span class="tag tag-med">⭐ Medium</span></td></tr>
+          <tr><td>Beauty & Salons</td><td class="dim">beauty parlour / salon / spa</td><td><span class="tag tag-med">⭐ Medium</span></td></tr>
+          <tr><td>Restaurants & Cafes</td><td class="dim">restaurant / cafe / catering</td><td><span class="tag tag-med">⭐ Medium</span></td></tr>
+          <tr><td>Tutors & Coaching</td><td class="dim">tuition center / coaching / IIT coaching</td><td><span class="tag tag-easy">⚡ Quick Win</span></td></tr>
+          <tr><td>Manufacturers & Exporters</td><td class="dim">manufacturer / exporter / supplier</td><td><span class="tag tag-easy">⚡ Quick Win</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end jd panel -->
+
+  <!-- ===== GOOGLE MAPS PANEL ===== -->
+  <hr style="border:none;border-top:2px solid var(--border);margin:2.5rem 0">
+  <div class="source-panel" id="panel-gm" style="scroll-margin-top:80px">
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🗺️</span>
+        <span class="section-title">Why Google Maps is a Gold Mine</span>
+        <span class="section-badge badge-gm">Best Quality Leads</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">Google Maps shows <strong style="color:var(--text)">real, active businesses</strong> that customers are already searching for. You can instantly see if they have a website, check their reviews, and sometimes find their email. These are warmer leads than cold directories.</p>
+        <div class="two-col">
+          <div class="col-card">
+            <div class="col-card-title">✅ What you can find</div>
+            <div class="col-card-body">
+              <ul>
+                <li>Business name, address & phone number</li>
+                <li>Website link (or clear "No website" signal)</li>
+                <li>Reviews & ratings (quality filter)</li>
+                <li>Business hours & photos</li>
+                <li>Sometimes: Email, WhatsApp, social links</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-card">
+            <div class="col-card-title">🎯 The #1 signal to look for</div>
+            <div class="col-card-body">
+              <ul>
+                <li>No website listed → instant target</li>
+                <li>Website says "under construction"</li>
+                <li>Website is on free platforms (Wix, Blogspot)</li>
+                <li>Website looks 5+ years old / not mobile-friendly</li>
+                <li>All their info comes only from Google Maps</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🪜</span>
+        <span class="section-title">Step-by-Step Hunting Process</span>
+        <span class="section-badge badge-gm">Follow This Order</span>
+      </div>
+      <div class="section-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-num num-gm">1</div>
+            <div class="step-content">
+              <div class="step-title">Open Google Maps on desktop</div>
+              <div class="step-body">Go to <strong>maps.google.com</strong>. Desktop gives you more space to scan the sidebar listing panel while seeing the map.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">2</div>
+            <div class="step-content">
+              <div class="step-title">Search your target niche + city</div>
+              <div class="step-body">Type queries like <code>dental clinic Vellore</code> or <code>gym in Ranipet</code>. The left sidebar will populate with listings. You'll see 20–60+ results per search.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">3</div>
+            <div class="step-content">
+              <div class="step-title">Scan listings quickly for website status</div>
+              <div class="step-body">Click each listing. If the panel shows <strong>no website link</strong> — that's your lead. If there's a website, click it quickly to check if it's outdated, broken, or not mobile-friendly.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">4</div>
+            <div class="step-content">
+              <div class="step-title">Check rating and review count</div>
+              <div class="step-body">Only approach businesses with <strong>3.8★+</strong> and 15+ reviews. Fewer reviews means the business might be new or struggling — harder to convert.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">5</div>
+            <div class="step-content">
+              <div class="step-title">Get the phone number & check for email</div>
+              <div class="step-body">Phone number is usually visible. Scroll down in the listing panel — sometimes the business has linked their website or Facebook where you can find an email. Email outreach converts better for professional niches (CAs, lawyers).</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">6</div>
+            <div class="step-content">
+              <div class="step-title">Use Google Maps URLs to navigate faster</div>
+              <div class="step-body">Bookmark the search URL format: <code>maps.google.com/search/[category]+[city]</code> — you can swap categories quickly without retyping. Pan the map to explore neighboring towns and areas.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-gm">7</div>
+            <div class="step-content">
+              <div class="step-title">Log leads & send outreach</div>
+              <div class="step-body">Add to your Google Sheet. Use the Contact Toolkit's WhatsApp template for local businesses, Email template for professionals. Mention their Google Maps presence — it shows you did your research.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">⚡</span>
+        <span class="section-title">Speed-Hunting with Google Maps</span>
+        <span class="section-badge badge-gm">Advanced Tactics</span>
+      </div>
+      <div class="section-body">
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-card-title">🖱️ Keyboard shortcut flow</div>
+            <div class="tip-card-body">Click a listing → check for website → press <strong style="color:var(--text)">Esc</strong> to go back → click next. With practice you can scan 60 businesses in 20 minutes.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-card-title">📍 Explore nearby towns</div>
+            <div class="tip-card-body">Search the same niche in Katpadi, Ranipet, Ambur, Tirupathur — less competition, same services needed. Small-town businesses are easier to close.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-card-title">📸 Profile photo check</div>
+            <div class="tip-card-body">Businesses with many photos and no website are <strong style="color:var(--text)">perfect targets</strong> — they're digitally active but don't have a proper web presence. High conversion potential.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-card-title">🔗 Find their Instagram</div>
+            <div class="tip-card-body">If Google Maps shows no website but links an Instagram or Facebook — check if they have a following. Big following + no website = very hot lead for HYTRIX.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end gm panel -->
+
+  <!-- ===== INSTAGRAM PANEL ===== -->
+  <hr style="border:none;border-top:2px solid var(--border);margin:2.5rem 0">
+  <div class="source-panel" id="panel-ig" style="scroll-margin-top:80px">
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">📸</span>
+        <span class="section-title">Why Instagram Leads are Different</span>
+        <span class="section-badge badge-ig">Warm Outreach</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:0.88rem;color:var(--muted);margin-bottom:1rem;">Instagram leads are <strong style="color:var(--text)">warmer than directory leads</strong> — these businesses are already marketing themselves visually, which means they <em>care about their image</em>. They're more receptive to a web design pitch. The tell-tale sign: big following + no website link in bio.</p>
+        <div class="two-col">
+          <div class="col-card">
+            <div class="col-card-title">🎯 The perfect Instagram lead profile</div>
+            <div class="col-card-body">
+              <ul>
+                <li>500–10,000 followers (local/micro business)</li>
+                <li>Posts regularly (3+ times/week)</li>
+                <li>No website in bio — just phone or WhatsApp</li>
+                <li>Gets comments & engagement on posts</li>
+                <li>Services business (beauty, food, fitness, etc.)</li>
+              </ul>
+            </div>
+          </div>
+          <div class="col-card">
+            <div class="col-card-title">🚫 Skip these accounts</div>
+            <div class="col-card-body">
+              <ul>
+                <li>Personal accounts (not a business)</li>
+                <li>Under 200 followers (not serious enough)</li>
+                <li>Already has a professional website linked</li>
+                <li>Inactive — last post was 2+ months ago</li>
+                <li>Large brands or franchises</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🪜</span>
+        <span class="section-title">Step-by-Step Hunting Process</span>
+        <span class="section-badge badge-ig">Follow This Order</span>
+      </div>
+      <div class="section-body">
+        <div class="steps">
+          <div class="step">
+            <div class="step-num num-ig">1</div>
+            <div class="step-content">
+              <div class="step-title">Search Instagram hashtags for your niche + city</div>
+              <div class="step-body">In Instagram search, try hashtags like <code>#VelloreClinic</code>, <code>#ChennaiGym</code>, <code>#ChennaiBakery</code>. Top posts and Recent posts both show real business accounts actively using Instagram.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-ig">2</div>
+            <div class="step-content">
+              <div class="step-title">Check the account profile</div>
+              <div class="step-body">Click on a promising post → go to the account. Check: Is it a business? Do they have followers? Is there a website in the bio? If no website — <strong>this is your lead.</strong></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-ig">3</div>
+            <div class="step-content">
+              <div class="step-title">Check their bio for contact info</div>
+              <div class="step-body">Most local businesses put their WhatsApp number or phone number in the bio. Some have a <strong>Linktree</strong> or similar — click it to check if they have a real site or just social links.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-ig">4</div>
+            <div class="step-content">
+              <div class="step-title">Look at their posts & engagement</div>
+              <div class="step-body">Good engagement (comments, saves, shares relative to followers) = active business. Scan 3–4 recent posts. If they're posting consistently, they're invested in growth — perfect for your pitch.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-ig">5</div>
+            <div class="step-content">
+              <div class="step-title">Choose your outreach method</div>
+              <div class="step-body"><strong>WhatsApp:</strong> If number is in bio, send the Contact Toolkit WA message — mention their Instagram content specifically. <strong>Instagram DM:</strong> If no number, send a DM (shorter, casual tone). <strong>Email:</strong> Some accounts have email in bio — use the email template.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-num num-ig">6</div>
+            <div class="step-content">
+              <div class="step-title">Personalise your message using their content</div>
+              <div class="step-body">Before sending, note something specific: <em>"I saw your reel about your new smoothie menu"</em> or <em>"Your transformation posts are great."</em> This one-line personalisation dramatically increases reply rates.</div>
+            </div>
+          </div>
+        </div>
+        <div class="info-box tip" style="margin-top:1.25rem"><strong>💡 Key advantage:</strong> When you reach out on WhatsApp and mention their Instagram, they know you've done research. It signals that you're a real professional, not a bot — which makes the free mockup offer much more compelling.</div>
+      </div>
+    </div>
+
+    <div class="section-card">
+      <div class="section-head">
+        <span class="section-icon">🔎</span>
+        <span class="section-title">Hashtag Hunting Strategies</span>
+        <span class="section-badge badge-ig">Ready to Use</span>
+      </div>
+      <div class="section-body">
+        <p style="font-size:0.83rem;color:var(--muted);margin-bottom:1rem;">Use these hashtag formulas on Instagram. Combine niche + city for hyper-local results.</p>
+
+        <div style="margin-bottom:1.25rem">
+          <div class="step-title" style="font-size:0.8rem;margin-bottom:0.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">📌 Hashtag Formulas (swap [City] / [Niche])</div>
+          <div class="query-list">
+            <div class="query-item" onclick="copyQuery(this,'#[City][Niche]  e.g. #VelloreGym')"><span class="query-text">#[City][Niche] — e.g. #VelloreGym</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[Niche]in[City]  e.g. #GymInChennai')"><span class="query-text">#[Niche]in[City] — e.g. #GymInChennai</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[City]Business  e.g. #VelloreBusiness')"><span class="query-text">#[City]Business — e.g. #VelloreBusiness</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[City]Eats or #[City]Food — for restaurants')"><span class="query-text">#[City]Eats / #[City]Food — for restaurants</span><button class="query-copy">Copy</button></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem">
+          <div class="step-title" style="font-size:0.8rem;margin-bottom:0.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">💇 Beauty & Salon Hashtags</div>
+          <div class="query-list">
+            <div class="query-item" onclick="copyQuery(this,'#[City]Bridal')"><span class="query-text">#[City]Bridal</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[City]MakeupArtist')"><span class="query-text">#[City]MakeupArtist</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[City]Salon')"><span class="query-text">#[City]Salon</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#MakeupArtistTamilNadu')"><span class="query-text">#MakeupArtistTamilNadu</span><button class="query-copy">Copy</button></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem">
+          <div class="step-title" style="font-size:0.8rem;margin-bottom:0.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">🏋️ Fitness & Gym Hashtags</div>
+          <div class="query-list">
+            <div class="query-item" onclick="copyQuery(this,'#[City]Fitness')"><span class="query-text">#[City]Fitness</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#[City]Bodybuilding')"><span class="query-text">#[City]Bodybuilding</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#YogaTamilNadu')"><span class="query-text">#YogaTamilNadu</span><button class="query-copy">Copy</button></div>
+            <div class="query-item" onclick="copyQuery(this,'#ZumbaChennai or #ZumbaVellore')"><span class="query-text">#ZumbaChennai / #ZumbaVellore</span><button class="query-copy">Copy</button></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem">
+          <div class="step-title" style="font-size:0.8rem;margin-bottom:0.5rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">📸 Use Instagram's "Similar Accounts" feature</div>
+          <div class="query-list">
+            <div class="query-item" onclick="copyQuery(this,'Go to a target account → tap the arrow next to Follow → See Suggested Accounts')"><span class="query-text">Target account → Follow arrow → Suggested Accounts</span><button class="query-copy">Copy</button></div>
+          </div>
+          <div class="info-box pro" style="margin-top:0.75rem"><strong>🔁 Chain method:</strong> Find one gym account with 2k followers and no website → Instagram will suggest 10 similar accounts. One lead becomes ten in 2 minutes.</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end ig panel -->
+
+  <!-- DAILY CHECKLIST -->
+  <div class="section-card" id="daily-checklist" style="margin-top:2rem">
+    <div class="section-head">
+      <span class="section-icon">✅</span>
+      <span class="section-title">Daily Checklist</span>
+      <span class="section-badge" style="background:rgba(200,255,0,0.1);color:var(--accent);border:1px solid rgba(200,255,0,0.2)">Do This Every Day</span>
+      <button onclick="resetChecklist()" style="margin-left:auto;background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.28rem 0.75rem;border-radius:5px;font-size:0.72rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">↺ Reset</button>
+    </div>
+    <div class="section-body">
+      <div class="two-col" style="margin-bottom:1.25rem">
+        <div>
+          <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:600;margin-bottom:0.75rem">🌅 Morning — Hunt</div>
+          <div class="checklist">
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Pick 1 niche to focus on today</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Open JustDial / Google Maps / Instagram</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Search niche + city, filter 3.5★+ businesses</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Check each listing — no website = your lead</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Collect 20+ leads (business name, phone, source)</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Verify numbers on Truecaller before reaching out</div></div>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:600;margin-bottom:0.75rem">🌆 Afternoon — Outreach</div>
+          <div class="checklist">
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Send WhatsApp messages (10am–12pm batch)</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Copy WA message from lead card → personalise → send</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Mark each lead as "Contacted" in My Leads</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Send evening batch (4pm–6:30pm)</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Follow up on leads with no reply (3 days old)</div></div>
+            <div class="check-item"><div class="check-box" onclick="toggleCheck(this)"></div><div class="check-text">Update tracker — leads found, contacted, replied</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="info-box tip"><strong>🎯 Daily target:</strong> Find 20 leads → Contact 15 → Get 5 replies → Close 1. Hit this every day and you will close 5–6 clients per month.</div>
+      <div class="info-box warn" style="margin-top:0.75rem"><strong>⚠️ Avoid:</strong> Sending more than 40–50 WhatsApp messages per day from the same number — spread across morning and evening batches to avoid restrictions.</div>
+    </div>
+  </div>
+
+
+</main>
+
+<!-- ===== LEADS SECTION ===== -->
+<!-- ===== LEADS OVERLAY ===== -->
+<div id="leads-section" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:1000;overflow-y:auto">
+  <div style="max-width:1100px;margin:0 auto;padding:1.5rem 2rem 3rem">
+
+    <!-- OVERLAY HEADER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.75rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;padding-top:0.5rem">
+      <div style="font-family:var(--font-head);font-size:1.5rem;font-weight:800">📋 My <span style="color:var(--accent)">Leads</span></div>
+      <button onclick="closeLeads()" style="background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.4rem 1rem;border-radius:6px;font-family:var(--font-body);font-size:0.8rem;cursor:pointer;transition:all 0.18s;display:flex;align-items:center;gap:0.4rem" onmouseover="this.style.borderColor='#E84242';this.style.color='#F09595'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">✕ Close</button>
+    </div>
+
+  <!-- ADD LEAD FORM -->
+  <div class="section-card" style="margin-bottom:1.5rem">
+    <div class="section-head">
+      <span class="section-icon">➕</span>
+      <span class="section-title">Add New Lead</span>
+      <span class="section-badge" style="background:rgba(200,255,0,0.1);color:var(--accent);border:1px solid rgba(200,255,0,0.2)">Fill & Save</span>
+    </div>
+    <div class="section-body">
+      <div class="lead-form-grid">
+        <div class="lf-group">
+          <label class="lf-label">Business Name *</label>
+          <input class="lf-input" id="lf-biz" type="text" placeholder="e.g. Sri Dental Clinic" oninput="updateMsgPreview()"/>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Owner Name</label>
+          <input class="lf-input" id="lf-owner" type="text" placeholder="e.g. Dr. Ramesh" oninput="updateMsgPreview()"/>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Phone Number *</label>
+          <input class="lf-input" id="lf-phone" type="tel" placeholder="e.g. 9876543210"/>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Email</label>
+          <input class="lf-input" id="lf-email" type="email" placeholder="e.g. clinic@gmail.com"/>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Niche / Category</label>
+          <select class="lf-input" id="lf-niche" onchange="updateMsgPreview()" >
+            <option value="">— Select —</option>
+            <option>Hospitals &amp; Clinics</option>
+            <option>Gyms &amp; Fitness</option>
+            <option>Restaurants &amp; Cafes</option>
+            <option>Beauty &amp; Salons</option>
+            <option>CA &amp; Lawyers</option>
+            <option>Real Estate</option>
+            <option>Interior Designers</option>
+            <option>Event Managers</option>
+            <option>Tutors &amp; Coaching</option>
+            <option>Manufacturers &amp; Exporters</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Source</label>
+          <select class="lf-input" id="lf-source">
+            <option value="">— Select —</option>
+            <option>JustDial</option>
+            <option>Google Maps</option>
+            <option>Instagram</option>
+            <option>Referral</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Website Status</label>
+          <select class="lf-input" id="lf-web">
+            <option value="">— Select —</option>
+            <option>No Website</option>
+            <option>Outdated Website</option>
+            <option>Free Platform (Wix/Blogspot)</option>
+            <option>Has Website</option>
+          </select>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Notes / Remarks</label>
+          <input class="lf-input" id="lf-notes" type="text" placeholder="e.g. 4.2★ rating, 200 IG followers"/>
+        </div>
+        <div class="lf-group">
+          <label class="lf-label">Added By</label>
+          <input class="lf-input" id="lf-added-by" type="text" placeholder="Your name"/>
+        </div>
+      </div>
+      <div style="display:flex;gap:0.75rem;margin-top:1.25rem;align-items:center;flex-wrap:wrap">
+        <button class="lf-save-btn" id="lf-save-btn" onclick="saveLead()">✚ Save Lead</button>
+        <span id="lf-msg" style="font-size:0.8rem;color:var(--accent);display:none">✓ Lead saved!</span>
+      </div>
+
+      <!-- MESSAGE PREVIEW -->
+      <div id="msg-preview-wrap" style="display:none;margin-top:1.25rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.5rem">
+          <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent);font-weight:600">📲 WhatsApp Message Preview</div>
+          <button class="lc-copy-wa-btn" id="preview-copy-btn" onclick="copyPreviewMsg(this)" style="border-color:rgba(200,255,0,0.3);color:var(--accent)">📋 Copy Message</button>
+        </div>
+        <div id="msg-preview-box" class="template-box" style="white-space:pre-wrap;font-size:0.85rem;line-height:1.8;border-color:rgba(200,255,0,0.15)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEADS STATS -->
+  <div class="pipeline-stats" id="pipeline-stats">
+    <div class="pstat">
+      <div class="pstat-num" id="stat-total">0</div>
+      <div class="pstat-label">Total Leads</div>
+    </div>
+    <div class="pstat-sep"></div>
+    <div class="pstat" style="cursor:pointer" onclick="filterLeads('all')">
+      <div class="pstat-num" id="stat-new" style="color:var(--muted)">0</div>
+      <div class="pstat-label">Not Contacted</div>
+    </div>
+    <div class="pstat-sep"></div>
+    <div class="pstat" style="cursor:pointer" onclick="filterLeads('contacted')">
+      <div class="pstat-num" id="stat-contacted" style="color:var(--gm)">0</div>
+      <div class="pstat-label">Contacted</div>
+    </div>
+    <div class="pstat-sep"></div>
+    <div class="pstat" style="cursor:pointer" onclick="filterLeads('replied')">
+      <div class="pstat-num" id="stat-replied" style="color:#EF9F27">0</div>
+      <div class="pstat-label">Replied</div>
+    </div>
+    <div class="pstat-sep"></div>
+    <div class="pstat" style="cursor:pointer" onclick="filterLeads('interested')">
+      <div class="pstat-num" id="stat-interested" style="color:var(--accent)">0</div>
+      <div class="pstat-label">Interested</div>
+    </div>
+    <div class="pstat-sep"></div>
+    <div class="pstat" style="cursor:pointer" onclick="filterLeads('closed')">
+      <div class="pstat-num" id="stat-closed" style="color:#25D366">0</div>
+      <div class="pstat-label">Closed 🎉</div>
+    </div>
+  </div>
+
+  <!-- FILTER + SEARCH BAR -->
+  <div class="leads-toolbar">
+    <input class="lt-search" id="lt-search" type="text" placeholder="🔍  Search business, owner, niche..." oninput="renderLeads()"/>
+    <div class="lt-filter-group">
+      <button class="lt-filter-btn active-filter" data-filter="all" onclick="setFilter(this,'all')">All</button>
+      <button class="lt-filter-btn" data-filter="new" onclick="setFilter(this,'new')">Not Contacted</button>
+      <button class="lt-filter-btn" data-filter="contacted" onclick="setFilter(this,'contacted')">Contacted</button>
+      <button class="lt-filter-btn" data-filter="replied" onclick="setFilter(this,'replied')">Replied</button>
+      <button class="lt-filter-btn" data-filter="interested" onclick="setFilter(this,'interested')">Interested</button>
+      <button class="lt-filter-btn" data-filter="closed" onclick="setFilter(this,'closed')">Closed</button>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:0.5rem;align-items:center">
+      <span id="leads-count-label" style="font-size:0.75rem;color:var(--muted);white-space:nowrap">0 leads</span>
+      <button class="lt-clear-btn" onclick="clearAllLeads()">🗑 Clear All</button>
+    </div>
+  </div>
+
+  <!-- LEADS CARDS -->
+  <div id="leads-cards-wrap">
+    <div id="leads-empty" style="text-align:center;padding:4rem 2rem;color:var(--muted);font-size:0.9rem">
+      No leads yet — add your first one above ↑
+    </div>
+    <div id="leads-cards"></div>
+  </div>
+
+  </div><!-- end leads-cards-wrap -->
+
+  </div><!-- end inner container -->
+</div><!-- end leads-section overlay -->
+  <div class="footer-logo">HY<span>TR</span>IX</div>
+  <div class="footer-note">Lead Hunting Guide · Use alongside the Contact Toolkit · Hunt daily, close weekly</div>
+</footer>
+
+<style>
+.template-box{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:1.25rem;font-size:0.88rem;line-height:1.8;color:var(--text);font-weight:300;white-space:pre-wrap;word-break:break-word;font-family:var(--font-body)}
+.copy-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.4rem 1rem;border-radius:5px;font-size:0.75rem;cursor:pointer;font-family:var(--font-body);letter-spacing:0.05em;transition:all 0.18s;display:flex;align-items:center;gap:0.4rem}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+.copy-btn.copied{border-color:#25D366;color:#25D366}
+
+/* LEAD FORM */
+.lead-form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}
+.lf-group{display:flex;flex-direction:column;gap:0.35rem}
+.lf-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:500}
+.lf-input{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.55rem 0.9rem;color:var(--text);font-family:var(--font-body);font-size:0.85rem;outline:none;transition:border-color 0.18s;width:100%}
+.lf-input:focus{border-color:rgba(200,255,0,0.4)}
+.lf-input::placeholder{color:var(--muted)}
+.lf-input option{background:var(--surface2);color:var(--text)}
+.lf-save-btn{background:var(--accent);border:none;color:#080A0F;padding:0.55rem 1.5rem;border-radius:6px;font-family:var(--font-head);font-size:0.85rem;font-weight:700;cursor:pointer;transition:opacity 0.18s;letter-spacing:0.03em}
+.lf-save-btn:hover{opacity:0.85}
+
+/* PIPELINE STATS */
+.pipeline-stats{display:flex;align-items:center;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:1rem;overflow:hidden}
+.pstat{flex:1;padding:1rem 0.5rem;text-align:center;transition:background 0.15s}
+.pstat:hover{background:var(--surface2)}
+.pstat-num{font-family:var(--font-head);font-size:1.6rem;font-weight:800;color:var(--accent);line-height:1}
+.pstat-label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin-top:0.25rem}
+.pstat-sep{width:1px;background:var(--border);align-self:stretch}
+
+/* TOOLBAR */
+.leads-toolbar{display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem;flex-wrap:wrap}
+.lt-search{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.5rem 1rem;color:var(--text);font-family:var(--font-body);font-size:0.84rem;outline:none;width:240px;transition:border-color 0.18s}
+.lt-search:focus{border-color:rgba(200,255,0,0.35)}
+.lt-search::placeholder{color:var(--muted)}
+.lt-filter-group{display:flex;gap:0.35rem;flex-wrap:wrap}
+.lt-filter-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.35rem 0.75rem;border-radius:20px;font-size:0.73rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s;white-space:nowrap}
+.lt-filter-btn:hover{color:var(--text);border-color:var(--muted)}
+.lt-filter-btn.active-filter{background:var(--surface2);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+/* LEAD CARDS */
+#leads-cards{display:flex;flex-direction:column;gap:0.75rem;margin-bottom:2rem}
+.lead-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color 0.18s}
+.lead-card:hover{border-color:rgba(200,255,0,0.15)}
+.lead-card.status-closed{border-color:rgba(37,211,102,0.25)}
+.lead-card.status-interested{border-color:rgba(200,255,0,0.2)}
+.lc-top{display:flex;align-items:center;gap:1rem;padding:0.9rem 1.25rem;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.lc-num{font-size:0.72rem;color:var(--muted);min-width:20px}
+.lc-biz{font-family:var(--font-head);font-size:0.95rem;font-weight:700;flex:1;min-width:120px}
+.lc-owner{font-size:0.78rem;color:var(--muted)}
+.lc-badges{display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center}
+.lc-bottom{display:flex;align-items:center;gap:1rem;padding:0.7rem 1.25rem;flex-wrap:wrap}
+.lc-contact-block{display:flex;flex-direction:column;gap:0.25rem;min-width:140px}
+.lc-phone{font-size:0.82rem;color:var(--text);font-weight:500}
+.lc-email{font-size:0.75rem;color:var(--muted)}
+.lc-notes{font-size:0.78rem;color:var(--muted);flex:1;font-style:italic}
+.lc-actions{display:flex;gap:0.5rem;align-items:center;margin-left:auto;flex-wrap:wrap}
+.lc-sel{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--text);font-size:0.75rem;padding:0.28rem 0.5rem;font-family:var(--font-body);outline:none;cursor:pointer;transition:border-color 0.15s}
+.lc-sel:focus{border-color:rgba(200,255,0,0.3)}
+.lc-sel-label{font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:0.15rem}
+.lc-sel-wrap{display:flex;flex-direction:column}
+
+/* LEAD CARD COLUMN ALIGNMENT */
+.lc-col{display:flex;flex-direction:column;gap:0.25rem;min-width:110px}
+.lc-col-contact{min-width:140px}
+.lc-col-label{font-size:0.62rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);font-weight:600;margin-bottom:0.15rem}
+.lc-copy-wa-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:0.3rem 0.75rem;border-radius:5px;font-size:0.73rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s;white-space:nowrap;align-self:flex-start}
+.lc-copy-wa-btn:hover{border-color:var(--accent);color:var(--accent)}
+.pill-status-new{background:rgba(107,113,144,0.15);color:var(--muted);border:1px solid var(--border)}
+.pill-status-contacted{background:rgba(74,158,255,0.12);color:var(--gm);border:1px solid rgba(74,158,255,0.25)}
+.pill-status-replied{background:rgba(186,117,23,0.15);color:#EF9F27;border:1px solid rgba(186,117,23,0.2)}
+.pill-status-interested{background:rgba(200,255,0,0.1);color:var(--accent);border:1px solid rgba(200,255,0,0.2)}
+.pill-status-closed{background:rgba(37,211,102,0.12);color:#25D366;border:1px solid rgba(37,211,102,0.25)}
+.pill-status-notint{background:rgba(226,75,74,0.1);color:#F09595;border:1px solid rgba(226,75,74,0.2)}
+
+.lt-badge{display:inline-block;font-size:0.62rem;padding:0.15rem 0.5rem;border-radius:8px;font-weight:600;letter-spacing:0.04em;white-space:nowrap}
+.lt-no-web{background:rgba(226,75,74,0.15);color:#F09595;border:1px solid rgba(226,75,74,0.2)}
+.lt-has-web{background:rgba(99,153,34,0.15);color:#97C459;border:1px solid rgba(99,153,34,0.2)}
+.lt-old-web{background:rgba(186,117,23,0.15);color:#EF9F27;border:1px solid rgba(186,117,23,0.2)}
+.lt-src-jd{background:rgba(232,66,66,0.1);color:var(--jd);border:1px solid rgba(232,66,66,0.2)}
+.lt-src-gm{background:rgba(74,158,255,0.1);color:var(--gm);border:1px solid rgba(74,158,255,0.2)}
+.lt-src-ig{background:rgba(225,48,108,0.1);color:var(--ig);border:1px solid rgba(225,48,108,0.2)}
+.lt-src-other{background:rgba(107,113,144,0.15);color:var(--muted);border:1px solid var(--border)}
+.lt-wa-btn{background:rgba(37,211,102,0.12);border:1px solid rgba(37,211,102,0.3);color:#25D366;padding:0.3rem 0.75rem;border-radius:5px;font-size:0.75rem;font-weight:600;cursor:pointer;font-family:var(--font-body);transition:all 0.15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:0.3rem}
+.lt-wa-btn:hover{background:rgba(37,211,102,0.22)}
+.lt-del-btn{background:transparent;border:1px solid rgba(226,75,74,0.15);color:rgba(240,149,149,0.5);padding:0.3rem 0.6rem;border-radius:5px;font-size:0.72rem;cursor:pointer;transition:all 0.15s;font-family:var(--font-body)}
+.lt-del-btn:hover{border-color:var(--jd);color:var(--jd)}
+.lt-clear-btn{background:transparent;border:1px solid rgba(226,75,74,0.2);color:rgba(240,149,149,0.7);padding:0.3rem 0.75rem;border-radius:5px;font-size:0.72rem;cursor:pointer;font-family:var(--font-body);transition:all 0.15s}
+.lt-clear-btn:hover{border-color:var(--jd);color:var(--jd)}
+@media(max-width:768px){#page-leads > div{padding-left:1.25rem;padding-right:1.25rem}.lead-form-grid{grid-template-columns:1fr}.pipeline-stats{flex-wrap:wrap}.pstat{min-width:80px}.lt-search{width:100%}.leads-toolbar{flex-direction:column;align-items:flex-start}}
+</style>
+
+<script>
+let totalLeads = 0, totalContacted = 0, totalReplied = 0;
+let leads = [];
+let leadIdCounter = 1;
+let API_KEY = '';
+
+// ===== SUPABASE SETUP (pure fetch — no library) =====
+const SUPA_URL = 'https://xzooilklnkcjjrtxyurq.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh6b29pbGtsbmtjampydHh5dXJxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0OTI2MjcsImV4cCI6MjA5NDA2ODYyN30.WKqYD7wBigkxAOIT_dx-yU5QTzZPzSIXMGD3ruasj48';
+
+const sbHeaders = {
+  'Content-Type': 'application/json',
+  'apikey': SUPA_KEY,
+  'Authorization': 'Bearer ' + SUPA_KEY,
+  'Prefer': 'return=representation'
+};
+
+async function sbSelect(table, filters) {
+  let url = SUPA_URL + '/rest/v1/' + table + '?select=*';
+  if (filters) url += '&' + filters;
+  const r = await fetch(url, { headers: sbHeaders });
+  return r.json();
+}
+
+async function sbInsert(table, body) {
+  const r = await fetch(SUPA_URL + '/rest/v1/' + table, {
+    method: 'POST',
+    headers: sbHeaders,
+    body: JSON.stringify(body)
+  });
+  const text = await r.text();
+  if (!r.ok) {
+    try { return JSON.parse(text); } catch(e) { return { error: text || r.status }; }
+  }
+  if (!text || text === 'null') return [{ _ok: true }];
+  try {
+    const d = JSON.parse(text);
+    return Array.isArray(d) && d.length === 0 ? [{ _ok: true }] : d;
+  } catch(e) { return [{ _ok: true }]; }
+}
+
+async function sbUpdate(table, body, filters) {
+  let url = SUPA_URL + '/rest/v1/' + table + '?' + filters;
+  await fetch(url, {
+    method: 'PATCH',
+    headers: sbHeaders,
+    body: JSON.stringify(body)
+  });
+}
+
+async function sbDelete(table, filters) {
+  let url = SUPA_URL + '/rest/v1/' + table + '?' + filters;
+  await fetch(url, { method: 'DELETE', headers: sbHeaders });
+}
+
+let currentUserId = null;
+let currentUserName = null;
+
+// ===== AUTH =====
+// Check existing session
+(function checkSession() {
+  const saved = sessionStorage.getItem('hytrix_member');
+  if (saved) {
+    currentUserName = saved;
+    currentUserId = saved; // name itself is the user key
+    document.getElementById('login-overlay').style.display = 'none';
+    showMemberInNav(saved);
+    setTimeout(() => {
+      const addedByEl = document.getElementById('lf-added-by');
+      if (addedByEl) addedByEl.value = saved;
+    }, 100);
+    loadLeadsFromSupabase();
+  }
+})();
+
+function tryLogin() {
+  const nameVal = document.getElementById('login-name-input').value.trim();
+  const passVal = document.getElementById('login-pass').value;
+  const TEAM_PASS = 'hytrix15';
+
+  if (!nameVal) {
+    document.getElementById('login-name-input').focus();
+    return;
+  }
+  if (passVal !== TEAM_PASS) {
+    const err = document.getElementById('login-err');
+    err.style.display = 'block';
+    const passEl = document.getElementById('login-pass');
+    passEl.style.borderColor = '#E84242';
+    passEl.value = '';
+    setTimeout(() => { err.style.display = 'none'; passEl.style.borderColor = 'var(--border)'; passEl.focus(); }, 2500);
+    return;
+  }
+
+  // No API call needed — name is the unique key
+  currentUserId = nameVal;
+  currentUserName = nameVal;
+
+  sessionStorage.setItem('hytrix_member', nameVal);
+  showMemberInNav(nameVal);
+
+  // Auto-fill Added By in lead form
+  const addedByEl = document.getElementById('lf-added-by');
+  if (addedByEl) addedByEl.value = nameVal;
+
+  const overlay = document.getElementById('login-overlay');
+  overlay.style.transition = 'opacity 0.35s';
+  overlay.style.opacity = '0';
+  setTimeout(() => overlay.style.display = 'none', 350);
+
+  loadLeadsFromSupabase();
+}
+
+function showMemberInNav(name) {
+  const el = document.getElementById('nav-member-name');
+  el.innerHTML = `👤 <strong style="color:var(--text)">${name}</strong>`;
+  el.style.display = 'inline-flex';
+}
+
+function logout() {
+  sessionStorage.removeItem('hytrix_member');
+  currentUserId = null;
+  currentUserName = null;
+  leads = [];
+  renderLeads();
+  updateBadge();
+  document.getElementById('nav-member-name').style.display = 'none';
+  document.getElementById('login-name-input').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-err').style.display = 'none';
+  const addedByEl = document.getElementById('lf-added-by');
+  if (addedByEl) addedByEl.value = '';
+  const overlay = document.getElementById('login-overlay');
+  overlay.style.opacity = '0';
+  overlay.style.display = 'flex';
+  overlay.style.transition = 'opacity 0.3s';
+  setTimeout(() => { overlay.style.opacity = '1'; overlay.style.transition = ''; document.getElementById('login-name-input').focus(); }, 10);
+}
+
+function openLeads() {
+  const el = document.getElementById('leads-section');
+  el.style.display = 'block';
+  el.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLeads() {
+  document.getElementById('leads-section').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function togglePass() {
+  const p = document.getElementById('login-pass');
+  p.type = p.type === 'password' ? 'text' : 'password';
+}
+
+// ===== SUPABASE LEADS CRUD =====
+async function loadLeadsFromSupabase() {
+  if (!currentUserId) return;
+  const data = await sbSelect('leads', 'user_id=eq.' + currentUserId + '&order=created_at.asc');
+  if (!Array.isArray(data)) { console.error('Load error:', data); return; }
+  leads = data.map(r => ({
+    id: r.id,
+    added_by: r.added_by || r.user_id,
+    biz: r.biz,
+    owner: r.owner,
+    phone: r.phone,
+    email: r.email,
+    niche: r.niche,
+    source: r.source,
+    web: r.web,
+    notes: r.notes,
+    contacted: r.contacted,
+    reply: r.reply
+  }));
+  renderLeads();
+  updateBadge();
+}
+
+/* ── PAGE SWITCHING ── */
+/* ── SOURCE TABS ── */
+function switchTab(tab) {
+  ['jd','gm','ig'].forEach(t => {
+    document.getElementById('tab-' + t).className = 'tab-btn';
+    document.getElementById('panel-' + t).className = 'source-panel';
+    document.getElementById('open-link-' + t).style.display = 'none';
+  });
+  document.getElementById('tab-' + tab).className = 'tab-btn active-' + tab;
+  document.getElementById('panel-' + tab).className = 'source-panel active';
+  document.getElementById('open-link-' + tab).style.display = 'inline-block';
+}
+
+/* ── COPY HELPERS ── */
+function copyQuery(el, text) {
+  const btn = el.querySelector('.query-copy');
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+function copyDM(btn) {
+  const text = `Hi [Name] 👋\n\nLove your content — your [specific post/reel] was really impressive.\n\nQuick question: I noticed you don't have a website yet. I build websites for [their category] and I'd love to show you a free mockup of what yours could look like.\n\nWould that be helpful? 🙏`;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copy DM'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+/* ── CHECKLIST ── */
+function toggleCheck(box) {
+  box.classList.toggle('done');
+  const text = box.parentElement.querySelector('.check-text');
+  text.classList.toggle('done');
+}
+
+function resetChecklist() {
+  document.querySelectorAll('#daily-checklist .check-box').forEach(b => {
+    b.classList.remove('done');
+    const t = b.parentElement.querySelector('.check-text');
+    if (t) t.classList.remove('done');
+  });
+}
+
+/* ── TRACKER ── */
+function addLeads() {
+  const v = parseInt(document.getElementById('add-input').value) || 0;
+  totalLeads += v;
+  document.getElementById('lead-count').textContent = totalLeads;
+  document.getElementById('add-input').value = '';
+}
+function addContacted() {
+  const v = parseInt(document.getElementById('contact-input').value) || 0;
+  totalContacted += v;
+  document.getElementById('contact-count').textContent = totalContacted;
+  document.getElementById('contact-input').value = '';
+}
+function addReplied() {
+  const v = parseInt(document.getElementById('reply-input').value) || 0;
+  totalReplied += v;
+  document.getElementById('reply-count').textContent = totalReplied;
+  document.getElementById('reply-input').value = '';
+}
+function resetTracker() {
+  totalLeads = totalContacted = totalReplied = 0;
+  document.getElementById('lead-count').textContent = 0;
+  document.getElementById('contact-count').textContent = 0;
+  document.getElementById('reply-count').textContent = 0;
+}
+
+/* ── LEADS PAGE ── */
+async function saveLead() {
+  const biz   = document.getElementById('lf-biz').value.trim();
+  const phone = document.getElementById('lf-phone').value.trim();
+  if (!biz) { alert('Business name is required!'); return; }
+  if (!phone) { alert('Phone number is required!'); return; }
+  if (!currentUserId) { alert('Please login first!'); return; }
+
+  const saveBtn = document.getElementById('lf-save-btn');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Saving...'; }
+
+  const record = {
+    user_id: currentUserId,
+    added_by: document.getElementById('lf-added-by').value.trim() || currentUserName,
+    biz,
+    owner: document.getElementById('lf-owner').value.trim() || null,
+    phone,
+    email: document.getElementById('lf-email').value.trim() || null,
+    niche: document.getElementById('lf-niche').value || null,
+    source: document.getElementById('lf-source').value || null,
+    web: document.getElementById('lf-web').value || null,
+    notes: document.getElementById('lf-notes').value.trim() || null,
+    contacted: 'No',
+    reply: 'No Reply'
+  };
+
+  try {
+    const result = await sbInsert('leads', record);
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '✚ Save Lead'; }
+
+    // Supabase may return error object or empty array
+    if (!result) { alert('No response from server'); return; }
+    if (result.code || result.error) {
+      alert('Supabase error: ' + (result.message || result.error || result.code));
+      return;
+    }
+    const rows = Array.isArray(result) ? result : [result];
+    const savedId = (rows[0] && rows[0].id) ? rows[0].id : ('local_' + Date.now());
+
+    leads.push({ id: savedId, ...record });
+    renderLeads();
+    updateBadge();
+
+    ['lf-biz','lf-owner','lf-phone','lf-email','lf-notes'].forEach(id => document.getElementById(id).value = '');
+    ['lf-niche','lf-source','lf-web'].forEach(id => document.getElementById(id).value = '');
+
+    const msg = document.getElementById('lf-msg');
+    msg.style.display = 'inline';
+    setTimeout(() => msg.style.display = 'none', 2000);
+  } catch(e) {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '✚ Save Lead'; }
+    alert('Error: ' + e.message);
+    console.error('saveLead error:', e);
+  }
+}
+
+async function deleteLead(id) {
+  await sbDelete('leads', 'id=eq.' + id + '&user_id=eq.' + currentUserId);
+  leads = leads.filter(l => l.id !== id);
+  renderLeads();
+  updateBadge();
+}
+
+async function clearAllLeads() {
+  if (leads.length === 0) return;
+  if (confirm('Delete all ' + leads.length + ' leads? This cannot be undone.')) {
+    await sbDelete('leads', 'user_id=eq.' + currentUserId);
+    leads = [];
+    renderLeads();
+    updateBadge();
+  }
+}
+
+async function updateStatus(id, field, value) {
+  const lead = leads.find(l => l.id === id);
+  if (lead) {
+    lead[field] = value;
+    await sbUpdate('leads', { [field]: value }, 'id=eq.' + id + '&user_id=eq.' + currentUserId);
+  }
+}
+
+function waLink(phone) {
+  const clean = phone.replace(/\D/g, '');
+  const num = clean.startsWith('91') ? clean : '91' + clean;
+  const msg = encodeURIComponent("Hi, I'm [Your Name] from HYTRIX — I build professional websites for businesses. I'd love to show you a free mockup. Can I share it with you? 🙏");
+  return 'https://wa.me/' + num + '?text=' + msg;
+}
+
+function srcClass(source) {
+  if (!source) return 'lt-src-other';
+  if (source === 'JustDial') return 'lt-src-jd';
+  if (source === 'Google Maps') return 'lt-src-gm';
+  if (source === 'Instagram') return 'lt-src-ig';
+  return 'lt-src-other';
+}
+
+function webClass(w) {
+  if (!w) return '';
+  if (w === 'No Website') return 'lt-no-web';
+  if (w === 'Has Website') return 'lt-has-web';
+  return 'lt-old-web';
+}
+
+function renderLeads() {
+  const search = (document.getElementById('lt-search')?.value || '').toLowerCase();
+  const activeFilter = document.querySelector('.lt-filter-btn.active-filter')?.dataset?.filter || 'all';
+
+  let filtered = leads.filter(l => {
+    const matchSearch = !search ||
+      l.biz.toLowerCase().includes(search) ||
+      (l.owner||'').toLowerCase().includes(search) ||
+      (l.niche||'').toLowerCase().includes(search);
+    let matchFilter = true;
+    if (activeFilter === 'new') matchFilter = l.contacted === 'No';
+    else if (activeFilter === 'contacted') matchFilter = l.contacted === 'Yes';
+    else if (activeFilter === 'replied') matchFilter = l.reply === 'Replied';
+    else if (activeFilter === 'interested') matchFilter = l.reply === 'Interested';
+    else if (activeFilter === 'closed') matchFilter = l.reply === 'Closed 🎉';
+    return matchSearch && matchFilter;
+  });
+
+  const empty = document.getElementById('leads-empty');
+  const cards = document.getElementById('leads-cards');
+  document.getElementById('leads-count-label').textContent = leads.length + ' lead' + (leads.length !== 1 ? 's' : '');
+
+  // Update pipeline stats
+  const stat = (field, val) => leads.filter(l => l[field] === val).length;
+  document.getElementById('stat-total').textContent = leads.length;
+  document.getElementById('stat-new').textContent = leads.filter(l => l.contacted === 'No').length;
+  document.getElementById('stat-contacted').textContent = leads.filter(l => l.contacted === 'Yes').length;
+  document.getElementById('stat-replied').textContent = leads.filter(l => l.reply === 'Replied').length;
+  document.getElementById('stat-interested').textContent = leads.filter(l => l.reply === 'Interested').length;
+  document.getElementById('stat-closed').textContent = leads.filter(l => l.reply === 'Closed 🎉').length;
+
+  if (leads.length === 0) {
+    empty.style.display = '';
+    cards.innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const replyClass = r => {
+    if (r === 'Replied') return 'pill-status-replied';
+    if (r === 'Interested') return 'pill-status-interested';
+    if (r === 'Closed 🎉') return 'pill-status-closed';
+    if (r === 'Not Interested') return 'pill-status-notint';
+    return 'pill-status-new';
+  };
+  const contactedClass = c => c === 'Yes' ? 'pill-status-contacted' : 'pill-status-new';
+  const cardClass = l => {
+    if (l.reply === 'Closed 🎉') return 'lead-card status-closed';
+    if (l.reply === 'Interested') return 'lead-card status-interested';
+    return 'lead-card';
+  };
+
+  cards.innerHTML = filtered.map((l, i) => `
+    <div class="${cardClass(l)}">
+      <div class="lc-top">
+        <span class="lc-num">#${leads.indexOf(l)+1}</span>
+        <span class="lc-biz">${esc(l.biz)}</span>
+        ${l.owner ? `<span class="lc-owner">${esc(l.owner)}</span>` : ''}
+        <div class="lc-badges">
+          ${l.source ? `<span class="lt-badge ${srcClass(l.source)}">${esc(l.source)}</span>` : ''}
+          ${l.web ? `<span class="lt-badge ${webClass(l.web)}">${esc(l.web)}</span>` : ''}
+          ${l.niche ? `<span class="lt-badge lt-src-other">${esc(l.niche)}</span>` : ''}
+          ${l.added_by ? `<span class="lt-badge" style="background:rgba(200,255,0,0.08);color:var(--accent);border:1px solid rgba(200,255,0,0.2)">👤 ${esc(l.added_by)}</span>` : ''}
+        </div>
+        <button class="lt-del-btn" onclick="deleteLead(${l.id})">✕</button>
+      </div>
+      <div class="lc-bottom">
+        <!-- LEAD: phone + email -->
+        <div class="lc-col lc-col-contact">
+          <div class="lc-col-label">Lead</div>
+          <div class="lc-contact-block">
+            ${l.phone ? `<a class="lt-wa-btn" href="${waLink(l.phone)}" target="_blank">📲 WhatsApp</a>` : '<span style="color:var(--muted);font-size:0.8rem">—</span>'}
+            ${l.email ? `<span class="lc-email">${esc(l.email)}</span>` : ''}
+          </div>
+        </div>
+        <!-- CONTACT status -->
+        <div class="lc-col">
+          <div class="lc-col-label">Contacted</div>
+          <div class="lc-sel-wrap">
+            <select class="lc-sel" onchange="updateStatus(${l.id},'contacted',this.value);renderLeads()">
+              <option ${l.contacted==='No'?'selected':''}>No</option>
+              <option ${l.contacted==='Yes'?'selected':''}>Yes</option>
+            </select>
+          </div>
+        </div>
+        <!-- REPLIED status -->
+        <div class="lc-col">
+          <div class="lc-col-label">Replied</div>
+          <div class="lc-sel-wrap">
+            <select class="lc-sel" onchange="updateStatus(${l.id},'reply',this.value);renderLeads()">
+              <option ${l.reply==='No Reply'?'selected':''}>No Reply</option>
+              <option ${l.reply==='Replied'?'selected':''}>Replied</option>
+              <option ${l.reply==='Interested'?'selected':''}>Interested</option>
+              <option ${l.reply==='Not Interested'?'selected':''}>Not Interested</option>
+              <option ${l.reply==='Closed 🎉'?'selected':''}>Closed 🎉</option>
+            </select>
+          </div>
+        </div>
+        <!-- COPY & USE WA message -->
+        <div class="lc-col">
+          <div class="lc-col-label">Copy & Use</div>
+          <button class="lc-copy-wa-btn" onclick="copyWAMsg(this,'${esc(l.biz)}','${esc(l.owner)}','${esc(l.niche)}')">📋 Copy WA Msg</button>
+        </div>
+        ${l.notes ? `<div class="lc-notes">${esc(l.notes)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildWAMsg(bizName, ownerName, niche) {
+  const greeting = ownerName ? `Hi ${ownerName} 👋` : `Hi there 👋`;
+  const nicheNote = niche ? ` for ${niche} businesses` : '';
+  return `${greeting}
+
+I'm from HYTRIX — we build professional websites${nicheNote}.
+
+I came across *${bizName || 'your business'}* and noticed you don't have a website yet (or it could use a refresh). A good website can bring you more customers 24/7 — even while you're busy.
+
+🎁 I'd love to share a *free mockup* of what your website could look like — no payment, no obligation.
+
+Can I send it to you? Takes just 2 minutes to check. 🙏`;
+}
+
+function updateMsgPreview() {
+  const biz   = document.getElementById('lf-biz').value.trim();
+  const owner = document.getElementById('lf-owner').value.trim();
+  const niche = document.getElementById('lf-niche').value;
+  const wrap  = document.getElementById('msg-preview-wrap');
+  const box   = document.getElementById('msg-preview-box');
+
+  if (!niche) { wrap.style.display = 'none'; return; }
+
+  wrap.style.display = '';
+  box.textContent = buildWAMsg(biz || '[Business Name]', owner, niche);
+}
+
+function copyPreviewMsg(btn) {
+  const biz   = document.getElementById('lf-biz').value.trim();
+  const owner = document.getElementById('lf-owner').value.trim();
+  const niche = document.getElementById('lf-niche').value;
+  const text  = buildWAMsg(biz || '[Business Name]', owner, niche);
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    btn.style.borderColor = '#25D366';
+    btn.style.color = '#25D366';
+    setTimeout(() => { btn.textContent = '📋 Copy Message'; btn.style.borderColor='rgba(200,255,0,0.3)'; btn.style.color='var(--accent)'; }, 2000);
+  });
+}
+
+
+function copyWAMsg(btn, bizName, ownerName, niche) {
+  const text = buildWAMsg(bizName, ownerName, niche);
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    btn.style.borderColor = '#25D366';
+    btn.style.color = '#25D366';
+    setTimeout(() => { btn.textContent = '📋 Copy WA Msg'; btn.style.borderColor=''; btn.style.color=''; }, 2000);
+  });
+}
+
+let currentFilter = 'all';
+function setFilter(btn, filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.lt-filter-btn').forEach(b => b.classList.remove('active-filter'));
+  btn.classList.add('active-filter');
+  renderLeads();
+}
+function filterLeads(filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.lt-filter-btn').forEach(b => {
+    b.classList.toggle('active-filter', b.dataset.filter === filter);
+  });
+  renderLeads();
+}
+
+function updateBadge() {
+  const badge = document.getElementById('lead-badge');
+  badge.textContent = leads.length;
+  badge.style.display = leads.length > 0 ? 'inline' : 'none';
+}
+
+function esc(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+
+// ===== LOCAL NICHE GENERATOR (no API needed) =====
+function generateLocalResults(niche, city) {
+  const n = niche.trim();
+  const c = city.trim();
+  const nLower = n.toLowerCase();
+
+  // JustDial queries
+  const jdTemplates = [
+    n + ' in ' + c,
+    'best ' + n + ' ' + c,
+    n + ' near me ' + c,
+    'top ' + n + ' ' + c,
+    n + ' ' + c + ' contact number',
+  ];
+
+  // Google Maps queries
+  const gmTemplates = [
+    n + ' near ' + c,
+    'best ' + n + ' in ' + c,
+    n + ' ' + c,
+    'cheap ' + n + ' ' + c,
+    n + ' open now ' + c,
+  ];
+
+  // Instagram hashtags
+  const cityLower = c.toLowerCase().replace(/\s/g,'');
+  const nicheLower = nLower.replace(/\s/g,'');
+  const igTemplates = [
+    '#' + cityLower + nicheLower,
+    '#' + nicheLower + 'india',
+    '#' + nicheLower + c.toLowerCase().replace(/\s/g,''),
+    '#' + cityLower + 'business',
+    '#' + nicheLower + 'owner',
+    '#small' + nicheLower,
+    '#' + cityLower + 'local',
+    '#' + nicheLower + 'chennai',
+  ];
+
+  // Tips by niche type
+  const tips = {
+    gym: 'Mention that a website helps gyms get more membership inquiries — show them a competitor gym with a site.',
+    bakery: 'Bakeries love WhatsApp orders — pitch a simple site with an order form that saves them time.',
+    clinic: 'Clinics need appointment booking. Show them how a site reduces phone calls.',
+    salon: 'Salons get more bookings with an online gallery. Offer to showcase their work.',
+    restaurant: 'Restaurants without a menu online lose customers. Offer a simple menu + Google Maps integration.',
+    ca: 'CAs need credibility — a professional website builds trust with clients instantly.',
+    coaching: 'Coaching centers need student enrollment forms. Show them how a site automates that.',
+    jewellery: 'Jewellery shops can showcase collections online — pitch a catalogue site.',
+    interior: 'Interior designers need a portfolio site to win high-value clients. Show your design skills.',
+    photography: 'Photographers without a portfolio site lose clients daily. Easy pitch — show them your work.',
+  };
+
+  let tip = 'Mention that businesses without a website lose 60% of potential customers who search online first. Offer a free mockup to hook them.';
+  for (const key of Object.keys(tips)) {
+    if (nLower.includes(key)) { tip = tips[key]; break; }
+  }
+
+  return {
+    justdial: jdTemplates,
+    googlemaps: gmTemplates,
+    instagram: igTemplates,
+    tip: tip
+  };
+}
+
+// ===== AI NICHE FINDER =====
+function setNiche(niche) {
+  document.getElementById('niche-input').value = niche;
+  runNicheFinder();
+}
+
+async function runNicheFinder() {
+  const niche = document.getElementById('niche-input').value.trim();
+  const city = document.getElementById('city-input').value.trim() || 'Chennai';
+  if (!niche) { document.getElementById('niche-input').focus(); return; }
+
+  document.getElementById('niche-result').style.display = 'none';
+  document.getElementById('niche-loading').style.display = 'block';
+  document.getElementById('niche-btn').disabled = true;
+  document.getElementById('niche-btn').textContent = '⚙️ Generating...';
+
+  const prompt = `You are a lead generation expert for a web design agency in India called HYTRIX. 
+Generate search queries and hashtags to find "${niche}" businesses in "${city}" that likely have NO website yet.
+
+Return ONLY valid JSON (no markdown, no backticks):
+{
+  "justdial": ["query1", "query2", "query3", "query4", "query5"],
+  "googlemaps": ["search term 1", "search term 2", "search term 3", "search term 4", "search term 5"],
+  "instagram": ["#hashtag1", "#hashtag2", "#hashtag3", "#hashtag4", "#hashtag5", "#hashtag6", "#hashtag7", "#hashtag8"],
+  "tip": "One specific outreach tip for this niche in 1-2 sentences. Include what pain point to mention."
+}
+
+Rules:
+- JustDial: simple category words used in India (Tamil/English mix ok), include city name in some
+- Google Maps: natural search phrases someone would type to find them locally
+- Instagram: mix of city+niche hashtags and general niche hashtags in English and Tamil
+- Tip: practical, specific to this niche`;
+
+  try {
+    // Smart local generator - no API needed, works everywhere
+    const n = niche.toLowerCase();
+    const c = city || 'Chennai';
+    const parsed = generateLocalResults(n, c);
+    await new Promise(r => setTimeout(r, 800)); // small delay for UX
+    renderNicheResult(parsed, niche, c);
+  } catch(e) {
+    console.error('AI API Error:', e);
+    document.getElementById('niche-loading').style.display = 'none';
+    document.getElementById('niche-result').style.display = 'block';
+    document.getElementById('res-jd-content').innerHTML = '<span style="color:var(--jd)">Error: ' + e.message + '</span>'; console.error('Full error:', JSON.stringify(e));
+    document.getElementById('res-gm-content').innerHTML = '';
+    document.getElementById('res-ig-content').innerHTML = '';
+    document.getElementById('res-tips').innerHTML = '';
+  } finally {
+    document.getElementById('niche-btn').disabled = false;
+    document.getElementById('niche-btn').textContent = '🔍 Find Clients';
+  }
+}
+
+function renderNicheResult(data, niche, city) {
+  document.getElementById('niche-loading').style.display = 'none';
+  document.getElementById('niche-result').style.display = 'block';
+
+  // JustDial uses: justdial.com/{City}/{Category-with-dashes}
+  function jdSearchUrl(query, cityName) {
+    // Capitalise city, convert query spaces to dashes
+    var c = cityName ? cityName.trim().replace(/\s+/g,'-') : 'Chennai';
+    var q = query.trim().replace(/\s+/g,'-');
+    return 'https://www.justdial.com/' + encodeURIComponent(c) + '/' + encodeURIComponent(q);
+  }
+
+  var jdFirst = (data.justdial && data.justdial[0]) ? data.justdial[0] : niche;
+  var gmFirst = (data.googlemaps && data.googlemaps[0]) ? data.googlemaps[0] : niche + ' ' + city;
+  var igFirst = (data.instagram && data.instagram[0]) ? data.instagram[0].replace('#','') : niche;
+
+  var jdUrl = jdSearchUrl(jdFirst, city);
+  var gmUrl = 'https://www.google.com/maps/search/' + encodeURIComponent(gmFirst);
+  var igUrl = 'https://www.instagram.com/explore/tags/' + encodeURIComponent(igFirst) + '/';
+
+  // Update the Open buttons dynamically
+  var cards = document.querySelectorAll('#niche-result .col-card');
+  if (cards[0]) { var a0 = cards[0].querySelector('a'); if(a0) a0.href = jdUrl; }
+  if (cards[1]) { var a1 = cards[1].querySelector('a'); if(a1) a1.href = gmUrl; }
+  if (cards[2]) { var a2 = cards[2].querySelector('a'); if(a2) a2.href = igUrl; }
+
+  // Each tag opens the relevant search directly
+  function makeJDTags(arr) {
+    return arr.map(function(q) {
+      var url = jdSearchUrl(q, city);
+      return '<span class="query-tag" title="Click to open in JustDial" style="cursor:pointer" onclick="window.open(\'' + url + '\',\'_blank\')">' + q + ' ↗</span>';
+    }).join('');
+  }
+  function makeGMTags(arr) {
+    return arr.map(function(q) {
+      var url = 'https://www.google.com/maps/search/' + encodeURIComponent(q);
+      return '<span class="query-tag" title="Click to open in Google Maps" style="cursor:pointer" onclick="window.open(\'' + url + '\',\'_blank\')">' + q + ' ↗</span>';
+    }).join('');
+  }
+  function makeIGTags(arr) {
+    return arr.map(function(q) {
+      var tag = q.replace('#','');
+      var url = 'https://www.instagram.com/explore/tags/' + encodeURIComponent(tag) + '/';
+      return '<span class="query-tag" title="Click to open on Instagram" style="cursor:pointer" onclick="window.open(\'' + url + '\',\'_blank\')">' + q + ' ↗</span>';
+    }).join('');
+  }
+
+  document.getElementById('res-jd-content').innerHTML = makeJDTags(data.justdial || []);
+  document.getElementById('res-gm-content').innerHTML = makeGMTags(data.googlemaps || []);
+  document.getElementById('res-ig-content').innerHTML = makeIGTags(data.instagram || []);
+  document.getElementById('res-tips').innerHTML = '<strong>💡 ' + niche + ' Tip:</strong> ' + (data.tip || '');
+}
+
+function copyText(text, el) {
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = el.textContent;
+    el.textContent = '✓ Copied!';
+    el.style.borderColor = 'var(--accent)';
+    el.style.color = 'var(--accent)';
+    setTimeout(() => { el.textContent = orig; el.style.borderColor = ''; el.style.color = ''; }, 1200);
+  });
+}
+
+</script>
+</body>
+</html>
